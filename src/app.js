@@ -1,0 +1,51 @@
+"use strict";
+
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const morgan = require("morgan");
+const rateLimit = require("express-rate-limit");
+require("dotenv").config();
+
+const errorHandler = require("./middlewares/errorHandler");
+
+const app = express();
+
+// ── Security & Logging ───────────────────────────────────────
+app.use(helmet());
+app.use(cors({ origin: process.env.ALLOWED_ORIGIN }));
+app.use(morgan("dev"));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// ── Rate Limit on Auth ───────────────────────────────────────
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { message: "Too many login attempts. Try again later." },
+});
+app.use("/api/auth", loginLimiter);
+
+// ── Routes ───────────────────────────────────────────────────
+app.use("/api/auth", require("./routes/auth.routes"));
+app.use("/api/users", require("./routes/users.routes"));
+app.use("/api/roles", require("./routes/roles.routes"));
+app.use("/api/members", require("./routes/members.routes"));
+app.use("/api/members", require("./routes/member-extras.routes"));
+app.use("/api/cellgroups", require("./routes/cellgroups.routes"));
+app.use("/api/attendance", require("./routes/attendance.routes"));
+app.use("/api/services", require("./routes/services.routes"));
+app.use("/api/services", require("./routes/service-extras.routes"));
+app.use("/api/finance", require("./routes/finance.routes"));
+app.use("/api/events", require("./routes/events.routes"));
+app.use("/api/inventory", require("./routes/inventory.routes"));
+app.use("/api/archives", require("./routes/archives.routes"));
+app.use("/api/ministry", require("./routes/ministry.routes"));
+app.use("/api/notifications", require("./routes/notifications.routes"));
+app.use("/api/settings", require("./routes/settings.routes"));
+app.use("/api/audit", require("./routes/audit.routes"));
+
+// ── Global Error Handler ─────────────────────────────────────
+app.use(errorHandler);
+
+module.exports = app;
